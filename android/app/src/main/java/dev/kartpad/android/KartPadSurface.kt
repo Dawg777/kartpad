@@ -9,6 +9,12 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
     private external fun nativeBeginSurfaceMutation()
     private external fun nativeEndSurfaceMutation(ready: Boolean)
 
+    init {
+        // Run before the first native surface becomes ready so the runtime sees the profile's
+        // renderer, resolution and speed defaults on this launch.
+        KartPadDeviceTuning.applyOnce(context.applicationContext)
+    }
+
     override fun surfaceCreated(holder: SurfaceHolder) {
         nativeBeginSurfaceMutation()
         try {
