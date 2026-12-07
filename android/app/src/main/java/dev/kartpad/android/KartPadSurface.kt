@@ -15,11 +15,18 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         KartPadPerformanceMode.apply(context)
     }
 
+    private fun applyFramePacing(holder: SurfaceHolder) {
+        KartPadFramePacing.apply(
+            holder.surface,
+            KartPadTouchSettings.activeFrameInterpolationFps(context),
+        )
+    }
+
     override fun surfaceCreated(holder: SurfaceHolder) {
         nativeBeginSurfaceMutation()
         try {
             super.surfaceCreated(holder)
-            KartPadFramePacing.apply(holder.surface)
+            applyFramePacing(holder)
         } finally {
             nativeEndSurfaceMutation(true)
         }
@@ -29,7 +36,7 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         nativeBeginSurfaceMutation()
         try {
             super.surfaceChanged(holder, format, width, height)
-            KartPadFramePacing.apply(holder.surface)
+            applyFramePacing(holder)
         } finally {
             nativeEndSurfaceMutation(true)
         }
