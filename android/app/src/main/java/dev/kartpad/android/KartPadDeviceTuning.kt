@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 
-/** Applies measured, device-specific defaults once without overwriting later player choices. */
+/** Applies device-specific defaults once per profile revision without locking player choices. */
 internal object KartPadDeviceTuning {
     private const val TAG = "KartPadDeviceTuning"
     private const val PREFERENCES = "kartpad_device_tuning"
@@ -12,8 +12,6 @@ internal object KartPadDeviceTuning {
 
     fun applyOnce(context: Context) {
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-        if (preferences.contains(APPLIED_PROFILE)) return
-
         val profile = KartPadDeviceProfile.match(
             KartPadDeviceProfile.Identity(
                 manufacturer = Build.MANUFACTURER.orEmpty(),
@@ -23,19 +21,15 @@ internal object KartPadDeviceTuning {
                 gpuRenderer = "",
             ),
         ) ?: return
+        if (preferences.getString(APPLIED_PROFILE, null) == profile.id) return
 
-        // These are starting defaults, not permanent locks. Every setting remains editable.
         KartPadTouchSettings.setSpeedPreset(context, profile.preferredSpeed)
         KartPadTouchSettings.setResolutionScale(context, profile.resolutionScale)
         KartPadTouchSettings.setFrameInterpolationFps(context, profile.frameInterpolationFps)
-        runCatching { KartPadNativeRuntime.setEngine(context.filesDir, KartPadNativeRuntime.CLASSIC) }
-            .onFailure { Log.w(TAG, "Could not select the stable graphics engine", it) }
+        runCatching { KartPadNativeRuntime.setEngine(context.filesDir, profile.preferredEngine) }
+            .onFailure { Log.w(TAG, "Could not select ${profile.preferredEngine}", it) }
 
         preferences.edit().putString(APPLIED_PROFILE, profile.id).commit()
-        Log.i(
-            TAG,
-            "Applied ${profile.id}: engine=classic speed=${profile.preferredSpeed.name} " +
-                "scale=${profile.resolutionScale} interpolation=${profile.frameInterpolationFps}",
-        )
+        Log.i(TAG, "Applied ${profile.id}: engine=${profile.preferredEngine} speed=${profile.preferredSpeed.name} scale=${profile.resolutionScale}")
     }
 }

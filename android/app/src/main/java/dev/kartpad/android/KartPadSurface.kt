@@ -10,9 +10,9 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
     private external fun nativeEndSurfaceMutation(ready: Boolean)
 
     init {
-        // Run before the first native surface becomes ready so the runtime sees the profile's
-        // renderer, resolution and speed defaults on this launch.
+        // Apply the hardware profile before native startup reads renderer and speed settings.
         KartPadDeviceTuning.applyOnce(context.applicationContext)
+        KartPadPerformanceMode.apply(context)
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -29,7 +29,6 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         nativeBeginSurfaceMutation()
         try {
             super.surfaceChanged(holder, format, width, height)
-            // Vendor display policy can replace the Surface or mode during rotation/resume.
             KartPadFramePacing.apply(holder.surface)
         } finally {
             nativeEndSurfaceMutation(true)
@@ -40,6 +39,7 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         nativeBeginSurfaceMutation()
         try {
             KartPadFramePacing.clear(holder.surface)
+            KartPadPerformanceMode.clear(context)
             super.surfaceDestroyed(holder)
         } finally {
             nativeEndSurfaceMutation(false)
