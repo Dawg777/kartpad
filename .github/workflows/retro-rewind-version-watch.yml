@@ -8,7 +8,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  issues: write
 
 concurrency:
   group: retro-rewind-update
@@ -35,14 +34,17 @@ jobs:
           cat "$RUNNER_TEMP/retro-rewind.json"
           if [[ "$status" != 0 && "$status" != 2 ]]; then exit "$status"; fi
           echo "update_required=$(jq -r .updateRequired "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
-          echo "pinned=$(jq -r .pinned "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
           echo "current=$(jq -r .current "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
       - name: Download and cryptographically pin the official release
         if: steps.version.outputs.update_required == 'true'
         run: python3 scripts/update-retro-rewind-profile.py --latest
       - name: Regenerate checked-in release contracts
         if: steps.version.outputs.update_required == 'true'
-        run: python3 -m kartpad_builder.release_contracts --profile builder/profiles/mkwii-rmcp01-rev0.json --root .
+        env:
+          PYTHONPATH: builder
+        run: |
+          python3 -m kartpad_builder.android_release_contract builder/profiles/mkwii-rmcp01-rev0.json android/app/src/main/java/dev/kartpad/android/RetroRewindRelease.java
+          python3 -m kartpad_builder.release_header builder/profiles/mkwii-rmcp01-rev0.json apple/KartPadRetroRewindRelease.h
       - name: Run Retro Rewind safety tests
         if: steps.version.outputs.update_required == 'true'
         run: |
