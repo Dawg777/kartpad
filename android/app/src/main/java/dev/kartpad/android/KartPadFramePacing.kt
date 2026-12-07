@@ -19,11 +19,15 @@ internal object KartPadFramePacing {
     fun apply(surface: Surface) {
         if (Build.VERSION.SDK_INT < 30 || !surface.isValid) return
         try {
-            surface.setFrameRate(
-                GAME_HZ,
-                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                Surface.CHANGE_FRAME_RATE_ALWAYS,
-            )
+            if (Build.VERSION.SDK_INT >= 31) {
+                surface.setFrameRate(
+                    GAME_HZ,
+                    Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                    Surface.CHANGE_FRAME_RATE_ALWAYS,
+                )
+            } else {
+                surface.setFrameRate(GAME_HZ, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+            }
             Log.i(TAG, "Requested fixed-source 60 Hz presentation")
         } catch (error: IllegalStateException) {
             // A surface can become invalid between SurfaceHolder's callback and this call.
@@ -34,11 +38,15 @@ internal object KartPadFramePacing {
     fun clear(surface: Surface) {
         if (Build.VERSION.SDK_INT < 30 || !surface.isValid) return
         try {
-            surface.setFrameRate(
-                0f,
-                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                Surface.CHANGE_FRAME_RATE_ALWAYS,
-            )
+            if (Build.VERSION.SDK_INT >= 31) {
+                surface.setFrameRate(
+                    0f,
+                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                    Surface.CHANGE_FRAME_RATE_ALWAYS,
+                )
+            } else {
+                surface.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
         } catch (_: IllegalStateException) {
             // Destruction won the race; there is no live surface left to reset.
         }
