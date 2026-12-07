@@ -1,24 +1,31 @@
-name: Retro Rewind version watch
+name: Retro Rewind verified update
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
   issues: write
 
+concurrency:
+  group: retro-rewind-update
+  cancel-in-progress: false
+
 jobs:
-  current-version:
+  verified-update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - id: version
-        name: Check the official version feed
+        name: Check official Retro Rewind feed
         shell: bash
         run: |
           set +e
@@ -26,32 +33,40 @@ jobs:
           status=$?
           set -e
           cat "$RUNNER_TEMP/retro-rewind.json"
-          if [[ "$status" != 0 && "$status" != 2 ]]; then
-            exit "$status"
-          fi
+          if [[ "$status" != 0 && "$status" != 2 ]]; then exit "$status"; fi
           echo "update_required=$(jq -r .updateRequired "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
           echo "pinned=$(jq -r .pinned "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
           echo "current=$(jq -r .current "$RUNNER_TEMP/retro-rewind.json")" >> "$GITHUB_OUTPUT"
-      - name: Open one actionable compatibility issue
+      - name: Download and cryptographically pin the official release
+        if: steps.version.outputs.update_required == 'true'
+        run: python3 scripts/update-retro-rewind-profile.py --latest
+      - name: Regenerate checked-in release contracts
+        if: steps.version.outputs.update_required == 'true'
+        run: python3 -m kartpad_builder.release_contracts --profile builder/profiles/mkwii-rmcp01-rev0.json --root .
+      - name: Run Retro Rewind safety tests
+        if: steps.version.outputs.update_required == 'true'
+        run: |
+          python3 -m pytest -q tests/test_retro_rewind_release_contracts.py tests/test_retro_rewind_version_check.py
+          ./scripts/test-android-retro-rewind-version.sh
+          ./scripts/test-android-retro-rewind-content.sh
+      - name: Open verified compatibility pull request
         if: steps.version.outputs.update_required == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PINNED: ${{ steps.version.outputs.pinned }}
-          CURRENT: ${{ steps.version.outputs.current }}
+          VERSION: ${{ steps.version.outputs.current }}
         shell: bash
         run: |
-          title="Retro Rewind ${CURRENT} compatibility update"
-          existing="$(gh issue list --state open --limit 100 --json number,title \
-            --jq ".[] | select(.title == \"${title}\") | .number" | head -1)"
-          if [[ -n "$existing" ]]; then
-            echo "Issue #${existing} already tracks ${CURRENT}."
-            exit 0
+          branch="automation/retro-rewind-${VERSION}"
+          git config user.name "kartpad-update-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add builder/profiles/mkwii-rmcp01-rev0.json android/app/src/main/java/dev/kartpad/android/RetroRewindRelease.java apple/KartPadRetroRewindRelease.h
+          git diff --cached --quiet && exit 0
+          git commit -m "Pin verified Retro Rewind ${VERSION}"
+          git push --force-with-lease origin "$branch"
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [[ -z "$existing" ]]; then
+            gh pr create --base main --head "$branch" \
+              --title "Retro Rewind ${VERSION} verified compatibility update" \
+              --body "Pins the official Retro Rewind ${VERSION} archive and generated Android/Apple contracts after bounded download, SHA-256 generation, content validation, and updater tests. Merge and publish the signed APK to keep worldwide online compatibility."
           fi
-          body="$RUNNER_TEMP/retro-rewind-issue.md"
-          printf '%s\n' \
-            "The daily watcher detected Retro Rewind ${CURRENT}; KartPad currently pins ${PINNED}." \
-            "" \
-            "Run \`python3 scripts/update-retro-rewind-profile.py --latest\`, review whether \`Code.pul\` changed, then follow \`docs/UPSTREAM_UPDATES.md\`. A changed \`Code.pul\` requires a new ahead-of-time KartPad build; do not weaken the executable or archive hash checks." \
-            "" \
-            "This issue was opened automatically by the Retro Rewind version watcher." > "$body"
-          gh issue create --title "$title" --body-file "$body"
