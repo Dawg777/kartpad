@@ -13,6 +13,7 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         nativeBeginSurfaceMutation()
         try {
             super.surfaceCreated(holder)
+            KartPadFramePacing.apply(holder.surface)
         } finally {
             nativeEndSurfaceMutation(true)
         }
@@ -22,6 +23,8 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
         nativeBeginSurfaceMutation()
         try {
             super.surfaceChanged(holder, format, width, height)
+            // Vendor display policy can replace the Surface or mode during rotation/resume.
+            KartPadFramePacing.apply(holder.surface)
         } finally {
             nativeEndSurfaceMutation(true)
         }
@@ -30,6 +33,7 @@ internal class KartPadSurface(context: Context) : SDLSurface(context) {
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         nativeBeginSurfaceMutation()
         try {
+            KartPadFramePacing.clear(holder.surface)
             super.surfaceDestroyed(holder)
         } finally {
             nativeEndSurfaceMutation(false)
