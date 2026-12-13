@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KartPad</string>
+    <string name="nav_launcher">Garage</string>
+    <string name="nav_optimizer">Tune &amp; FPS</string>
+    <string name="nav_updater">Data &amp; RR</string>
+    <string name="nav_controls">Controls</string>
+    <string name="retro_rewind_notif_channel">Retro Rewind Updates</string>
+</resources>

@@ -1,3 +1,0 @@
-stage=0 frame=0 started=0
-stage=1 frame=0 started=0
-stage=2 frame=240 started=1

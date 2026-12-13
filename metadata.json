@@ -1,0 +1,8 @@
+{
+  "name": "KartPad",
+  "description": "High-performance Mario Kart Wii & Retro Rewind launcher, frame-paced Vulkan/GLES runtime, ADPF/Dimensity optimizer, and automatic Retro Rewind updater for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
